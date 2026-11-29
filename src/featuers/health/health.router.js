@@ -4,7 +4,7 @@ const router = Router();
 
 
 router.get('/', (req, res) => {
-    return res.text('server works fine')
+    return res.json({status:'server works fine'})
 });
 
 export default router
