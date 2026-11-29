@@ -1,17 +1,19 @@
 import express from 'express'
 import healthRouter from './featuers/health/health.router'
+import authRouter from './featuers/auth/auth.router';
 
 const app = express()
 
 app.use(express.json())
 
 app.use('/health', healthRouter)
+app.use('/auth', authRouter);
 
 app.use((err, req, res, next) => {
-    console.log(err.stack)
-    res.status(500).json({
-        error: 'Something Went Wrong!'
-    })
+    const status = err.statusCode || (err.name === 'ZodError' ? 400 : 500);
+    const message = err.name == 'ZodError' ? 'Validation faild' : err.message;
+    if (status >= 500) console.error(err);
+    res.status(status).json({error: message, details: err.details || undefined})
 })
 
 export default app
