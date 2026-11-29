@@ -6,15 +6,20 @@ if (!JWT_SECRET || JWT_SECRET.length < 32) {
 }
 
 export function authanticate(req, res, next) {
-    const authHeader = req.header.authorization;
+    const authHeader = req.get('Authorization');
 
-    if (!authHeader?.startWith('Bearer')) {
+    if (!authHeader?.startsWith('Bearer ')) {
         const error = new Error('Missing or malformed token');
         error.statusCode = 401;
         return next(error);
     }
 
-    const token = authHeader.slice(7);
+    const token = authHeader.slice('Bearer '.length).trim();
+    if (!token) {
+        const error = new Error('Missing or malformed token');
+        error.statusCode = 401;
+        return next(error);
+    }
 
     try {
         const payload = jwt.verify(token, JWT_SECRET);
