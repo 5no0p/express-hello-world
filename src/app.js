@@ -1,6 +1,6 @@
 import express from 'express'
-import healthRouter from './featuers/health/health.router'
-import authRouter from './featuers/auth/auth.router';
+import healthRouter from './featuers/health/health.router.js'
+import authRouter from './featuers/auth/auth.router.js';
 
 const app = express()
 

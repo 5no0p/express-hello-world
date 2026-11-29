@@ -1,8 +1,8 @@
 import { Router } from "express";
 import jwt from 'jsonwebtoken';
-import { registerSchema, loginSchema } from './auth.schemas';
-import { createUser, findUserByEmail, verifyPassword } from "./auth.service";
-import { authanticate } from "./auth.middleware";
+import { registerSchema, loginSchema } from './auth.schemas.js';
+import { createUser, findUserByEmail, verifyPassword } from "./auth.service.js";
+import { authanticate } from "./auth.middleware.js";
 
 const router = Router();
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -12,7 +12,7 @@ const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '15m';
 router.post('/register', async (req, res) => {
     const parsed = registerSchema.parse(req.body);
 
-    const existing = findUserByEmail(parsed.email);
+    const existing = await findUserByEmail(parsed.email);
     if (existing) {
         const error = new Error('Email already in use');
         error.statusCode = 409;
