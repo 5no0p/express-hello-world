@@ -1,5 +1,10 @@
-import app from '../../app'
+import { Router } from "express";
 
-app.get('/', (req, res) => {
+const router = Router();
+
+
+router.get('/', (req, res) => {
     return res.text('server works fine')
-})
+});
+
+export default router
