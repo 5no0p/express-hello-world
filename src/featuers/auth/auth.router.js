@@ -19,14 +19,25 @@ router.post('/register', async (req, res) => {
         throw error;
     }
 
-    const user = await createUser(parsed);
-    res.status(201).json({
-        user:{
-            id: user.id,
-            name: user.name,
-            email: user.email
+    try {
+        const user = await createUser(parsed);
+        res.status(201).json({
+            user:{
+                id: user.id,
+                name: user.name,
+                email: user.email
+            }
+        });
+    } catch (err) {
+        if (err.code === '23505') {
+            // Unique violation — email already exists
+            const error = new Error('Email already in use');
+            error.statusCode = 409;
+            throw error; 
         }
-    });
+        throw err;
+    }
+    
 });
 
 // POST auth/login
