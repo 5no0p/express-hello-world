@@ -1,5 +1,5 @@
 import bcrypt from 'bcrypt';
-import { query } from '../../db';
+import { query } from '../../db/index.js';
 
 export async function findUserByEmail(email) {
     const { rows } = await query(
@@ -10,7 +10,7 @@ export async function findUserByEmail(email) {
 }
 
 export async function createUser({email, password, name}) {
-    const password_hash = bcrypt.hash(password, 12);
+    const password_hash = await bcrypt.hash(password, 12);
     const { rows } = await query(
         `INSERT INTO users (email, password_hash, name)
         VALUES ($1, $2, $3)
