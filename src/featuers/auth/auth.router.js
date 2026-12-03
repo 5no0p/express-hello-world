@@ -1,7 +1,7 @@
 import { Router } from "express";
 import jwt from 'jsonwebtoken';
 import { registerSchema, loginSchema } from './auth.schemas.js';
-import { createUser, findUserByEmail, verifyPassword } from "./auth.service.js";
+import { createUser, findUserByEmail, verifyPassword } from "./auth.db.service.js";
 import { authanticate } from "./auth.middleware.js";
 
 const router = Router();
