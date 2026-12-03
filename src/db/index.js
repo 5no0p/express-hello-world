@@ -13,9 +13,9 @@ pool.on('error', (err) => {
 });
 
 export async function query(text, params){
-    const start = new Date.now();
+    const start = Date.now();
     const res = await pool.query(text, params);
-    const duration = new Date.now() - start;
+    const duration = Date.now() - start;
     console.log('Excuted query', { text, duration, row: res.rowCount });
     return res;
 }
