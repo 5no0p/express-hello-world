@@ -44,14 +44,14 @@ router.post('/register', async (req, res) => {
 router.post('/login', async (req, res) => {
     const parsed = loginSchema.parse(req.body);
 
-    const user = findUserByEmail(parsed.email);
+    const user = await findUserByEmail(parsed.email);
     if (!user){
         const error = new Error('Invalid credentials');
         error.statusCode = 401;
         throw error;
     }
 
-    const valid = verifyPassword(parsed.password, user.password);
+    const valid = await verifyPassword(parsed.password, user.password);
     if (!valid){
         const error = new Error('Invalid credentials');
         error.statusCode = 401;
