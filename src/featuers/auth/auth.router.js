@@ -49,7 +49,7 @@ router.post('/login', async (req, res) => {
         throw error;
     }
 
-    const valid = await verifyPassword(parsed.password, user.password);
+    const valid = await verifyPassword(parsed.password, user.password_hash);
     if (!valid){
         const error = new Error('Invalid credentials');
         error.statusCode = 401;
