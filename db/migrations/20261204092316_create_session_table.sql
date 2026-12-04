@@ -7,6 +7,8 @@ CREATE TABLE IF NOT EXISTS "session" (
 );
 
 CREATE INDEX IF NOT EXISTS "IDX_session_expire" ON "session" ("expire");
+CREATE INDEX IF NOT EXISTS "session_user_id_idx" ON "session" ((sess->>'userId'));
 
 -- migrate:down
 DROP TABLE IF EXISTS "session";
+DROP INDEX IF EXISTS "session_user_id_idx";
