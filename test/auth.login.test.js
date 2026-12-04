@@ -4,7 +4,8 @@ import test from 'node:test';
 import express, { Router } from 'express';
 import session from 'express-session';
 import { csrfProtection } from '../src/featuers/auth/csrf.middleware.js';
-import { createLoginHandler } from '../src/featuers/auth/auth.router.js';
+import { createLoginHandler, createMeHandler } from '../src/featuers/auth/auth.router.js';
+import { requireAuth } from '../src/featuers/auth/auth.middleware.js';
 
 const csrfToken = 'test-csrf-token';
 const user = {
@@ -56,6 +57,11 @@ function createApp(store, calls) {
       calls.verifyPassword += 1;
       return password === 'correct-password' && passwordHash === user.password_hash;
     },
+  }));
+  router.get('/me', requireAuth, createMeHandler({
+    findUserById: async (id) => id === user.id
+      ? { id: user.id, email: user.email, name: user.name }
+      : null,
   }));
   app.use('/auth', router);
 
@@ -128,7 +134,7 @@ test('login without an incoming session creates a new session', async () => {
   });
 });
 
-test('login regenerates the session ID and preserves the CSRF token', async () => {
+test('login regenerates the session ID and rotates the CSRF token', async () => {
   await withServer(async (baseUrl) => {
     const before = await createPreLoginSession(baseUrl);
     const response = await login(baseUrl, {
@@ -140,11 +146,25 @@ test('login regenerates the session ID and preserves the CSRF token', async () =
     const afterCookie = cookiePair(response);
     assert.notEqual(sessionId(afterCookie), sessionId(before.cookie));
 
-    const after = await fetch(`${baseUrl}/auth/csrf-token`, {
+    const meResponse = await fetch(`${baseUrl}/auth/me`, {
       headers: { cookie: afterCookie },
     });
-    assert.equal(after.status, 200);
-    assert.equal((await after.json()).csrfToken, before.csrfToken);
+    assert.equal(meResponse.status, 200);
+    const me = await meResponse.json();
+    assert.deepEqual(me.user, { id: user.id, email: user.email, name: user.name });
+    assert.equal(typeof me.csrfToken, 'string');
+    assert.notEqual(me.csrfToken, before.csrfToken);
+
+    const csrfResponse = await fetch(`${baseUrl}/auth/csrf-token`, {
+      headers: { cookie: afterCookie },
+    });
+    assert.equal((await csrfResponse.json()).csrfToken, me.csrfToken);
+
+    const staleTokenResponse = await login(baseUrl, {
+      cookie: afterCookie,
+      token: before.csrfToken,
+    });
+    assert.equal(staleTokenResponse.status, 403);
   });
 });
 
