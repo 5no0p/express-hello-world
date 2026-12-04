@@ -59,16 +59,13 @@ export function createLoginHandler({
       throw error;
     }
 
-    // Preserve CSRF token; fall back to a fresh one if missing
-    const csrfToken = req.session.csrfToken ?? randomUUID();
-
     req.session.regenerate((err) => {
       if (err) {
         err.statusCode = 500;
         return next(err);
       }
 
-      req.session.csrfToken = csrfToken;
+      req.session.csrfToken = randomUUID();
       req.session.userId = user.id;
 
       // Persist before responding so the client never sees a 200
@@ -109,14 +106,20 @@ router.post('/logout-all', requireAuth, async (req, res) => {
 });
 
 // GET auth/me
-router.get('/me', requireAuth, async (req, res) => {
-    const user = await findUserById(req.session.userId);
+export function createMeHandler({
+  findUserById: lookupUserById = findUserById,
+} = {}) {
+  return async (req, res) => {
+    const user = await lookupUserById(req.session.userId);
     if (!user) {
-        const err = new Error('User not found');
-        err.statusCode = 404;
-        throw err;
+      const err = new Error('User not found');
+      err.statusCode = 404;
+      throw err;
     }
-    res.json({ user });
-});
+    res.json({ user, csrfToken: req.session.csrfToken });
+  };
+}
+
+router.get('/me', requireAuth, createMeHandler());
 
 export default router;
