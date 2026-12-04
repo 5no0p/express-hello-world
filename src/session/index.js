@@ -1,6 +1,6 @@
 import session from 'express-session';
 import connectPgSimple from 'connect-pg-simple';
-import { pool } from '../db/index';
+import { pool } from '../db/index.js';
 
 const PgSession = connectPgSimple(session);
 

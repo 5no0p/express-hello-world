@@ -1,5 +1,5 @@
 import express from 'express'
-import session from 'cookie-session'
+import { sessionMiddleware } from './session/index.js';
 import healthRouter from './featuers/health/health.router.js'
 import authRouter from './featuers/auth/auth.router.js';
 import csrfRouter from './featuers/auth/csrf.router.js'
@@ -14,14 +14,7 @@ if (keys.length === 0) {
     throw new Error('SESSION_KEYS must be set (comma-separated)');
 }
 
-app.use(session({
-    name: process.env.SESSION_COOKIE_NAME || 'express_session',
-    keys,
-    maxAge: 24 * 60 * 60 * 1000,
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax'
-}))
+app.use(sessionMiddleware);  
 app.use(ensureCsrfToken)
 app.use(csrfProtection)
 app.use('/health', healthRouter)
