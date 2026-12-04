@@ -32,3 +32,7 @@ export async function findUserById(id) {
     );
     return rows[0] ?? null;
 }
+
+export async function revokeAllUserSessions(userId) {
+  await query(`DELETE FROM "session" WHERE sess->>'userId' = $1`, [userId]);
+}
