@@ -1,7 +1,6 @@
 import { Router } from "express";
-import jwt from 'jsonwebtoken';
 import { registerSchema, loginSchema } from './auth.schemas.js';
-import { createUser, findUserByEmail, findUserById, verifyPassword } from "./auth.db.service.js";
+import { createUser, findUserByEmail, findUserById, verifyPassword, revokeAllUserSessions } from "./auth.db.service.js";
 import { requireAuth } from "./auth.middleware.js";
 
 const router = Router();
@@ -39,7 +38,7 @@ router.post('/register', async (req, res) => {
 });
 
 // POST auth/login
-router.post('/login', async (req, res) => {
+router.post('/login', async (req, res, next) => {
     const parsed = loginSchema.parse(req.body);
 
     const user = await findUserByEmail(parsed.email);
@@ -57,17 +56,41 @@ router.post('/login', async (req, res) => {
     }
 
     const csrfToken = req.session.csrfToken;
-    req.session = null;
-    req.session = { userId: user.id, csrfToken };
-    res.json({user:{ id: user.id, email: user.email, name: user.name}})
+    req.session.regenerate((err) => {
+        if (err) {
+        const e = new Error('Session regeneration failed');
+        e.statusCode = 500;
+        return next(e);
+        }
+
+        req.session.csrfToken = csrfToken;
+        req.session.userId = user.id;
+
+        res.json({
+        user: { id: user.id, email: user.email, name: user.name },
+        });
+    });
 
 });
 
 // POST /logout
-router.post('/logout', (req, res) => {
-    req.session = null;
-    res.json({ok:true});
-})
+router.post('/logout', (req, res, next) => {
+    req.session.destroy((err) => {
+        if (err) {
+        const e = new Error('Logout failed');
+        e.statusCode = 500;
+        return next(e);
+        }
+        res.clearCookie(process.env.SESSION_COOKIE_NAME || 'roadmap_session');
+        res.json({ ok: true });
+    });
+});
+
+// POST /auth/logout-all
+router.post('/logout-all', requireAuth, async (req, res) => {
+  await revokeAllUserSessions(req.session.userId);
+  res.json({ ok: true, message: 'All sessions revoked' });
+});
 
 // GET auth/me
 router.get('/me', requireAuth, async (req, res) => {
