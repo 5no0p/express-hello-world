@@ -1,12 +1,10 @@
 import { Router } from "express";
 import jwt from 'jsonwebtoken';
 import { registerSchema, loginSchema } from './auth.schemas.js';
-import { createUser, findUserByEmail, verifyPassword } from "./auth.db.service.js";
-import { authanticate } from "./auth.middleware.js";
+import { createUser, findUserByEmail, findUserById, verifyPassword } from "./auth.db.service.js";
+import { requireAuth } from "./auth.middleware.js";
 
 const router = Router();
-const JWT_SECRET = process.env.JWT_SECRET;
-const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '15m';
 
 // POST auth/register
 router.post('/register', async (req, res) => {
@@ -58,25 +56,28 @@ router.post('/login', async (req, res) => {
         throw error;
     }
 
-    const token = jwt.sign(
-        {
-            sub: user.id,
-            email: user.email,
-        },
-        JWT_SECRET,
-        {
-            expiresIn: JWT_EXPIRES_IN,
-            algorithm: 'HS256'
-        }
-    );
-    res.json({ token });
+    const csrfToken = req.session.csrfToken;
+    req.session = null;
+    req.session = { userId: user.id, csrfToken };
+    res.json({user:{ id: user.id, email: user.email, name: user.name}})
+
 });
 
+// POST /logout
+router.post('/logout', (req, res) => {
+    req.session = null;
+    res.json({ok:true});
+})
+
 // GET auth/me
-router.get('/me', authanticate, (req, res) => {
-    res.json({
-        user: req.user
-    });
+router.get('/me', requireAuth, async (req, res) => {
+    const user = await findUserById(req.session.userId);
+    if (!user) {
+        const err = new Error('User not found');
+        err.statusCode = 404;
+        throw err;
+    }
+    res.json({ user });
 });
 
 export default router;
