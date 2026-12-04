@@ -24,3 +24,11 @@ export async function createUser({email, password, name}) {
 export async function verifyPassword(planPassword, hashedPassword) {
     return bcrypt.compare(planPassword, hashedPassword);
 }
+
+export async function findUserById(id) {        
+    const { rows } = await query(
+        'SELECT id, email, name FROM users WHERE id = $1',
+        [id]
+    );
+    return rows[0] ?? null;
+}
