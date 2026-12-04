@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Router } from "express";
 import { registerSchema, loginSchema } from './auth.schemas.js';
 import { createUser, findUserByEmail, findUserById, verifyPassword, revokeAllUserSessions } from "./auth.db.service.js";
@@ -37,41 +38,56 @@ router.post('/register', async (req, res) => {
     
 });
 
-// POST auth/login
-router.post('/login', async (req, res, next) => {
+export function createLoginHandler({
+  findUserByEmail: lookupUserByEmail = findUserByEmail,
+  verifyPassword: checkPassword = verifyPassword,
+} = {}) {
+  return async (req, res, next) => {
     const parsed = loginSchema.parse(req.body);
 
-    const user = await findUserByEmail(parsed.email);
-    if (!user){
-        const error = new Error('Invalid credentials');
-        error.statusCode = 401;
-        throw error;
+    const user = await lookupUserByEmail(parsed.email);
+    if (!user) {
+      const error = new Error('Invalid credentials');
+      error.statusCode = 401;
+      throw error; // Express 5 auto-forwards
     }
 
-    const valid = await verifyPassword(parsed.password, user.password_hash);
-    if (!valid){
-        const error = new Error('Invalid credentials');
-        error.statusCode = 401;
-        throw error;
+    const valid = await checkPassword(parsed.password, user.password_hash);
+    if (!valid) {
+      const error = new Error('Invalid credentials');
+      error.statusCode = 401;
+      throw error;
     }
 
-    const csrfToken = req.session.csrfToken;
+    // Preserve CSRF token; fall back to a fresh one if missing
+    const csrfToken = req.session.csrfToken ?? randomUUID();
+
     req.session.regenerate((err) => {
-        if (err) {
-        const e = new Error('Session regeneration failed');
-        e.statusCode = 500;
-        return next(e);
+      if (err) {
+        err.statusCode = 500;
+        return next(err);
+      }
+
+      req.session.csrfToken = csrfToken;
+      req.session.userId = user.id;
+
+      // Persist before responding so the client never sees a 200
+      // for a session that wasn't actually saved.
+      req.session.save((saveErr) => {
+        if (saveErr) {
+          saveErr.statusCode = 500;
+          return next(saveErr);
         }
-
-        req.session.csrfToken = csrfToken;
-        req.session.userId = user.id;
-
         res.json({
-        user: { id: user.id, email: user.email, name: user.name },
+          user: { id: user.id, email: user.email, name: user.name },
         });
+      });
     });
+  };
+}
 
-});
+// POST auth/login
+router.post('/login', createLoginHandler());
 
 // POST /logout
 router.post('/logout', (req, res, next) => {
