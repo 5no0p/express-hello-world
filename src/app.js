@@ -9,11 +9,6 @@ const app = express()
 
 app.use(express.json())
 
-const keys = (process.env.SESSION_KEYS || '').split(',').filter(Boolean);
-if (keys.length === 0) {
-    throw new Error('SESSION_KEYS must be set (comma-separated)');
-}
-
 app.use(sessionMiddleware);  
 app.use(ensureCsrfToken)
 app.use(csrfProtection)
